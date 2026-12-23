@@ -12,6 +12,7 @@ export const AtendimentoModule: React.FC = () => {
   const { tickets, openNewTicketWithPrefill, serviceSlaPolicies, setSelectedTicketId } = useApp();
   const [activeSub, setActiveSub] = useState<AttendanceService>('limpeza');
   const [openScheduleRequest, setOpenScheduleRequest] = useState<(() => void) | null>(null);
+  const registerScheduleRequest = React.useCallback((handler: () => void) => setOpenScheduleRequest(() => handler), []);
 
 
   const getSlaLabel = (serviceName: string) => {
@@ -80,7 +81,7 @@ export const AtendimentoModule: React.FC = () => {
             Utilize o calendário para solicitar uma equipe de limpeza. Informe local, data e período de atendimento. A solicitação ficará pendente até aprovação da gestão; conflitos de equipe são verificados automaticamente. {getSlaLabel('Limpeza & Higienização')}
           </div>
           <ServiceTicketsFilter tickets={serviceTickets} onSelectTicket={setSelectedTicketId} title="Chamados de Limpeza" />
-          <SchedulingModule embeddedResourceType="limpeza" hideAppointmentsFilter onRequestActionReady={handler => setOpenScheduleRequest(() => handler)} />
+          <SchedulingModule embeddedResourceType="limpeza" hideAppointmentsFilter onRequestActionReady={registerScheduleRequest} />
         </div>
       )}
 
