@@ -13,7 +13,7 @@ const localDateTime = (date: string, time: string) => new Date(`${date}T${time}:
 const plusMinutes = (date: Date, minutes: number) => new Date(date.getTime() + minutes * 60000);
 const formatTime = (value?: string) => value ? new Date(value).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
 
-export const SchedulingModule: React.FC<{ embeddedDriverOnly?: boolean; embeddedResourceType?: 'motorista' | 'garcom' | 'limpeza'; hideAppointmentsFilter?: boolean }> = ({ embeddedDriverOnly = false, embeddedResourceType, hideAppointmentsFilter = false }) => {
+export const SchedulingModule: React.FC<{ embeddedDriverOnly?: boolean; embeddedResourceType?: 'motorista' | 'garcom' | 'limpeza'; hideAppointmentsFilter?: boolean; onRequestActionReady?: (handler: () => void) => void }> = ({ embeddedDriverOnly = false, embeddedResourceType, hideAppointmentsFilter = false, onRequestActionReady }) => {
   const { schedules, drivers, vehicles, waiters, meetingRooms, serviceLocations, cleaningTeams, createSchedule, cancelSchedule, approveSchedule, rejectSchedule, currentUser } = useApp();
   const [viewMode, setViewMode] = useState<CalendarMode>('mes');
   const [activeTab, setActiveTab] = useState<'motorista' | 'garcom' | 'limpeza'>(embeddedResourceType || 'motorista');
@@ -87,6 +87,10 @@ export const SchedulingModule: React.FC<{ embeddedDriverOnly?: boolean; embedded
     }
     setIsModalOpen(true);
   };
+
+  React.useEffect(() => {
+    if (onRequestActionReady) onRequestActionReady(() => openModal(embeddedResourceType || activeTab));
+  }, [onRequestActionReady, embeddedResourceType, activeTab]);
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -199,9 +203,6 @@ export const SchedulingModule: React.FC<{ embeddedDriverOnly?: boolean; embedded
   return (
     <div className="space-y-5">
       <div className="flex flex-col items-start gap-3">
-        <button onClick={() => openModal(activeTab)} className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700">
-          <Send className="h-4 w-4" /> Nova solicitação
-        </button>
         {!embeddedDriverOnly && !embeddedResourceType && <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Agendamentos de Recursos</h1>
           <p className="mt-1 text-sm text-slate-500">Solicitações de motorista, garçom e limpeza, sujeitas à aprovação da gestão.</p>
