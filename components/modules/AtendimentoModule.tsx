@@ -11,6 +11,7 @@ type AttendanceService = 'limpeza' | 'garcom' | 'portaria' | 'externos';
 export const AtendimentoModule: React.FC = () => {
   const { tickets, openNewTicketWithPrefill, serviceSlaPolicies, setSelectedTicketId } = useApp();
   const [activeSub, setActiveSub] = useState<AttendanceService>('limpeza');
+  const [openScheduleRequest, setOpenScheduleRequest] = useState<(() => void) | null>(null);
 
 
   const getSlaLabel = (serviceName: string) => {
@@ -50,7 +51,7 @@ export const AtendimentoModule: React.FC = () => {
         <button
           onClick={() => {
             if (activeSub === 'limpeza' || activeSub === 'garcom') {
-              window.dispatchEvent(new CustomEvent('attendance-open-schedule', { detail: activeSub }));
+              openScheduleRequest?.();
             } else {
               openNewTicketWithPrefill({ category: 'atendimento', serviceName: activeSub === 'portaria' ? 'Solicitações para Portaria' : 'Serviços Externos', priority: 'media' });
             }
@@ -79,7 +80,7 @@ export const AtendimentoModule: React.FC = () => {
             Utilize o calendário para solicitar uma equipe de limpeza. Informe local, data e período de atendimento. A solicitação ficará pendente até aprovação da gestão; conflitos de equipe são verificados automaticamente. {getSlaLabel('Limpeza & Higienização')}
           </div>
           <ServiceTicketsFilter tickets={serviceTickets} onSelectTicket={setSelectedTicketId} title="Chamados de Limpeza" />
-          <SchedulingModule embeddedResourceType="limpeza" hideAppointmentsFilter />
+          <SchedulingModule embeddedResourceType="limpeza" hideAppointmentsFilter onRequestActionReady={handler => setOpenScheduleRequest(() => handler)} />
         </div>
       )}
 
@@ -89,7 +90,7 @@ export const AtendimentoModule: React.FC = () => {
             Solicite o atendimento de garçom para reuniões e eventos. Informe sala, data, horário e modalidade do serviço (montado ou volante). O pedido ficará pendente até aprovação e o sistema verificará a disponibilidade. {getSlaLabel('Copa & Garçom')}
           </div>
           <ServiceTicketsFilter tickets={serviceTickets} onSelectTicket={setSelectedTicketId} title="Chamados de Garçom" />
-          <SchedulingModule embeddedResourceType="garcom" hideAppointmentsFilter />
+          <SchedulingModule embeddedResourceType="garcom" hideAppointmentsFilter onRequestActionReady={handler => setOpenScheduleRequest(() => handler)} />
         </div>
       )}
 
