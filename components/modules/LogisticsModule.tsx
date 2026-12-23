@@ -191,7 +191,7 @@ export const LogisticsModule: React.FC = () => {
       {activeSub === 'cargas' && (
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <div className="flex items-start gap-3"><Boxes className="mt-0.5 h-5 w-5 text-blue-600"/><div><h2 className="text-sm font-semibold text-slate-900">Solicitar transporte de cargas</h2><p className="mt-1 text-xs leading-5 text-slate-600">Para movimentação de materiais, mobiliário, equipamentos, documentos em volume ou outros itens que exijam transporte dedicado.</p></div></div>
-          <div className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-600"><p className="font-semibold text-slate-700">Antes de solicitar, reúna:</p><ul className="mt-2 list-disc space-y-1 pl-5"><li>Descrição, quantidade e dimensões aproximadas dos itens</li><li>Endereço de origem e destino</li><li>Data desejada e necessidade de ajudantes</li><li>Condições de acesso, carga e descarga</li></ul></div>
+          <div className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-600"><p className="font-semibold text-slate-700">Informações necessárias</p><ul className="mt-2 list-disc space-y-1 pl-5"><li>Descrição, quantidade e dimensões aproximadas dos itens</li><li>Endereço de origem e destino</li><li>Data desejada e necessidade de ajudantes</li><li>Condições de acesso, carga e descarga</li></ul></div>
           <div className="mt-4 text-[11px] text-slate-500">{getSlaLabel('Transporte de Cargas')}</div>
         </div>
       )}
