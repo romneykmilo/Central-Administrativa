@@ -11,6 +11,9 @@ type LogisticsService = 'motorista' | 'locacao' | 'correios' | 'motoboy' | 'carg
 export const LogisticsModule: React.FC = () => {
   const { tickets, vehicles, openNewTicketWithPrefill, serviceSlaPolicies, serviceWorkflowPolicies, setSelectedTicketId } = useApp();
   const [activeSub, setActiveSub] = useState<LogisticsService>('motorista');
+  const [openScheduleRequest, setOpenScheduleRequest] = useState<(() => void) | null>(null);
+  const [isDeliveryFormOpen, setIsDeliveryFormOpen] = useState(false);
+  const registerScheduleRequest = React.useCallback((handler: () => void) => setOpenScheduleRequest(() => handler), []);
   const [origin, setOrigin] = useState('Sede Administrativa');
   const [destination, setDestination] = useState('');
   const [recipient, setRecipient] = useState('');
@@ -56,11 +59,6 @@ export const LogisticsModule: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {activeSub !== 'motorista' && (
-        <button onClick={() => openNewTicketWithPrefill({ category: 'logistica', serviceName: activeSub === 'locacao' ? 'Locação de Veículos' : activeSub === 'correios' ? effectiveCorreiosService : activeSub === 'motoboy' ? 'Motoboy' : activeSub === 'cargas' ? 'Transporte de Cargas' : 'Malote Corporativo', priority: 'media' })} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700">
-          <Send className="h-4 w-4" /> Nova solicitação
-        </button>
-      )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
@@ -71,6 +69,24 @@ export const LogisticsModule: React.FC = () => {
           <p className="mt-1 text-xs sm:text-sm text-slate-500">Selecione o serviço desejado para consultar as orientações e registrar sua solicitação.</p>
         </div>
         </div>
+        <button
+          onClick={() => {
+            if (activeSub === 'motorista') {
+              openScheduleRequest?.();
+            } else if (activeSub === 'correios' || activeSub === 'motoboy') {
+              setIsDeliveryFormOpen(true);
+            } else if (activeSub === 'locacao') {
+              requestTicket('Locação de Veículos', 'Solicitação de locação de veículo', 'Informe período de utilização (retirada e devolução), local de retirada/devolução, categoria do veículo, quantidade de passageiros, destino e justificativa da locação.');
+            } else if (activeSub === 'cargas') {
+              requestTicket('Transporte de Cargas', 'Solicitação de transporte de cargas', 'Informe descrição dos itens, quantidade, dimensões e peso aproximados, endereço de origem e destino, data desejada, necessidade de ajudantes e condições de carga/descarga.');
+            } else {
+              requestTicket('Malote Corporativo', 'Solicitação de malote corporativo', 'Informe unidade/setor de origem e destino, destinatário e contato, descrição e quantidade de volumes, data desejada e orientações especiais de entrega.');
+            }
+          }}
+          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
+        >
+          <Send className="h-4 w-4" /> Nova solicitação
+        </button>
       </div>
 
       <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
@@ -91,7 +107,7 @@ export const LogisticsModule: React.FC = () => {
           <div className="rounded-lg border border-blue-100 bg-blue-50/70 p-3 text-xs text-blue-900">
             Consulte o calendário, escolha o período e envie o pedido de transporte. A solicitação ficará pendente até a aprovação da gestão.
           </div>
-          <SchedulingModule embeddedDriverOnly />
+          <SchedulingModule embeddedDriverOnly onRequestActionReady={registerScheduleRequest} />
         </div>
       )}
 
@@ -108,11 +124,7 @@ export const LogisticsModule: React.FC = () => {
               <p className="font-semibold text-slate-700">Informações necessárias</p>
               <ul className="mt-2 list-disc space-y-1 pl-5"><li>Data e horário de retirada e devolução</li><li>Local de retirada e devolução</li><li>Categoria do veículo e quantidade de passageiros</li><li>Destino, período de utilização e justificativa</li></ul>
             </div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[11px] text-slate-500">{getSlaLabel('Locação de Veículos')}</span>
-              <button onClick={() => requestTicket('Locação de Veículos','Solicitação de locação de veículo','Informe: período de utilização (retirada e devolução), local de retirada/devolução, categoria do veículo, quantidade de passageiros, destino e justificativa da locação.')}
-                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">Solicitar locação <Send className="h-4 w-4" /></button>
-            </div>
+            <div className="mt-4 text-[11px] text-slate-500">{getSlaLabel('Locação de Veículos')}</div>
           </div>
           {vehicles.length > 0 && <div className="rounded-xl border border-slate-200 bg-white p-4">
             <h3 className="text-xs font-semibold text-slate-800">Frota própria cadastrada</h3>
@@ -124,36 +136,63 @@ export const LogisticsModule: React.FC = () => {
 
       {(activeSub === 'correios' || activeSub === 'motoboy') && (
         <div className="max-w-2xl rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex items-start gap-3">{activeSub === 'correios' ? <Package className="mt-0.5 h-5 w-5 text-blue-600" /> : <Send className="mt-0.5 h-5 w-5 text-blue-600" />}<div><h2 className="text-sm font-semibold text-slate-900">{activeSub === 'correios' ? 'Solicitar serviço dos Correios' : 'Solicitar serviço de motoboy'}</h2><p className="mt-1 text-xs text-slate-500">{activeSub === 'correios' ? 'Para correspondências, documentos e encomendas encaminhadas pelos serviços dos Correios.' : 'Para coleta e entrega rápida de documentos, encomendas e materiais por motoboy.'}</p></div></div>
-          <p className="mt-3 text-[11px] text-slate-500">{getSlaLabel(activeSub === 'motoboy' ? 'Motoboy' : effectiveCorreiosService)}</p>
-          <form onSubmit={handleRequestMotoboy} className="mt-4 space-y-3 text-xs">
-            {activeSub === 'correios' ? (
-              <label className="block font-semibold text-slate-700">Serviço dos Correios *
-                <select required value={effectiveCorreiosService} onChange={e=>setSelectedCorreiosService(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 font-normal">
-                  {correiosServices.map(service => <option key={service.serviceName} value={service.serviceName}>{service.serviceName}</option>)}
-                </select>
-              </label>
-            ) : (
-              <label className="block font-semibold text-slate-700">Modalidade *
-                <select required value={deliveryType} onChange={e=>setDeliveryType(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 font-normal"><option>Motoboy dedicado</option><option>Coleta programada</option><option>Entrega expressa</option></select>
-              </label>
-            )}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="font-semibold text-slate-700">Local de coleta *<input required value={origin} onChange={e=>setOrigin(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal"/></label>
-              <label className="font-semibold text-slate-700">Endereço de entrega *<input required value={destination} onChange={e=>setDestination(e.target.value)} placeholder="Endereço completo" className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal"/></label>
-            </div>
-            <label className="block font-semibold text-slate-700">Destinatário / contato<input value={recipient} onChange={e=>setRecipient(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal"/></label>
-            <label className="block font-semibold text-slate-700">Orientações e observações<textarea rows={3} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Descreva o conteúdo, prazo, necessidade de protocolo ou assinatura." className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal"/></label>
-            <button type="submit" disabled={activeSub === 'correios' && correiosServices.length === 0} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"><Send className="h-4 w-4"/> Enviar solicitação</button>
-          </form>
+          <div className="flex items-start gap-3">{activeSub === 'correios' ? <Package className="mt-0.5 h-5 w-5 text-blue-600" /> : <Send className="mt-0.5 h-5 w-5 text-blue-600" />}<div><h2 className="text-sm font-semibold text-slate-900">{activeSub === 'correios' ? 'Solicitar serviço dos Correios' : 'Solicitar serviço de motoboy'}</h2><p className="mt-1 text-xs leading-5 text-slate-600">{activeSub === 'correios' ? 'Para envio de correspondências, documentos e encomendas pelos serviços dos Correios.' : 'Para coleta e entrega rápida de documentos, encomendas e materiais por motoboy.'}</p></div></div>
+          <div className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+            <p className="font-semibold text-slate-700">Informações necessárias</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              <li>Serviço ou modalidade desejada</li>
+              <li>Local de coleta e endereço completo de entrega</li>
+              <li>Destinatário e contato para recebimento</li>
+              <li>Descrição do conteúdo, quantidade e data desejada</li>
+              <li>Orientações sobre protocolo, assinatura ou condições especiais</li>
+            </ul>
+          </div>
+          <div className="mt-4 text-[11px] text-slate-500">{getSlaLabel(activeSub === 'motoboy' ? 'Motoboy' : effectiveCorreiosService)}</div>
         </div>
       )}
 
+      {isDeliveryFormOpen && (activeSub === 'correios' || activeSub === 'motoboy') && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3">
+          <div className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 p-4">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">{activeSub === 'correios' ? 'Nova solicitação — Correios' : 'Nova solicitação — Motoboy'}</h2>
+                <p className="mt-1 text-xs text-slate-500">Preencha os dados para registrar a demanda.</p>
+              </div>
+              <button type="button" onClick={() => setIsDeliveryFormOpen(false)} className="rounded-md p-2 text-slate-500 hover:bg-slate-100" aria-label="Fechar formulário">×</button>
+            </div>
+            <form onSubmit={(event) => { handleRequestMotoboy(event); setIsDeliveryFormOpen(false); }} className="space-y-3 overflow-y-auto p-5 text-xs">
+              {activeSub === 'correios' ? (
+                <label className="block font-semibold text-slate-700">Serviço dos Correios *
+                  <select required value={effectiveCorreiosService} onChange={e=>setSelectedCorreiosService(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 font-normal">
+                    {correiosServices.map(service => <option key={service.serviceName} value={service.serviceName}>{service.serviceName}</option>)}
+                  </select>
+                </label>
+              ) : (
+                <label className="block font-semibold text-slate-700">Modalidade *
+                  <select required value={deliveryType} onChange={e=>setDeliveryType(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 font-normal"><option>Motoboy dedicado</option><option>Coleta programada</option><option>Entrega expressa</option></select>
+                </label>
+              )}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="font-semibold text-slate-700">Local de coleta *<input required value={origin} onChange={e=>setOrigin(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal"/></label>
+                <label className="font-semibold text-slate-700">Endereço de entrega *<input required value={destination} onChange={e=>setDestination(e.target.value)} placeholder="Endereço completo" className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal"/></label>
+              </div>
+              <label className="block font-semibold text-slate-700">Destinatário / contato<input value={recipient} onChange={e=>setRecipient(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal"/></label>
+              <label className="block font-semibold text-slate-700">Orientações e observações<textarea rows={3} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Descreva o conteúdo, prazo, necessidade de protocolo ou assinatura." className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal"/></label>
+              <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
+                <button type="button" onClick={() => setIsDeliveryFormOpen(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700">Cancelar</button>
+                <button type="submit" disabled={activeSub === 'correios' && correiosServices.length === 0} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"><Send className="h-4 w-4"/> Enviar solicitação</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      
       {activeSub === 'cargas' && (
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <div className="flex items-start gap-3"><Boxes className="mt-0.5 h-5 w-5 text-blue-600"/><div><h2 className="text-sm font-semibold text-slate-900">Solicitar transporte de cargas</h2><p className="mt-1 text-xs leading-5 text-slate-600">Para movimentação de materiais, mobiliário, equipamentos, documentos em volume ou outros itens que exijam transporte dedicado.</p></div></div>
           <div className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-600"><p className="font-semibold text-slate-700">Antes de solicitar, reúna:</p><ul className="mt-2 list-disc space-y-1 pl-5"><li>Descrição, quantidade e dimensões aproximadas dos itens</li><li>Endereço de origem e destino</li><li>Data desejada e necessidade de ajudantes</li><li>Condições de acesso, carga e descarga</li></ul></div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><span className="text-[11px] text-slate-500">{getSlaLabel('Transporte de Cargas')}</span><button onClick={()=>requestTicket('Transporte de Cargas','Solicitação de transporte de cargas','Informe descrição dos itens, quantidade, dimensões e peso aproximados, endereço de origem e destino, data desejada, necessidade de ajudantes e condições de carga/descarga.')} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">Solicitar transporte <Send className="h-4 w-4"/></button></div>
+          <div className="mt-4 text-[11px] text-slate-500">{getSlaLabel('Transporte de Cargas')}</div>
         </div>
       )}
 
@@ -161,7 +200,7 @@ export const LogisticsModule: React.FC = () => {
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <div className="flex items-start gap-3"><Mail className="mt-0.5 h-5 w-5 text-blue-600"/><div><h2 className="text-sm font-semibold text-slate-900">Solicitar envio por malote corporativo</h2><p className="mt-1 text-xs leading-5 text-slate-600">Para circulação programada de documentos e pequenos volumes entre unidades, departamentos ou endereços atendidos pelo serviço de malote.</p></div></div>
           <div className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-600"><p className="font-semibold text-slate-700">Informações necessárias</p><ul className="mt-2 list-disc space-y-1 pl-5"><li>Unidade ou setor de origem e destino</li><li>Nome do destinatário e contato</li><li>Descrição e quantidade de volumes</li><li>Data desejada e observações de entrega</li></ul></div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><span className="text-[11px] text-slate-500">{getSlaLabel('Malote Corporativo')}</span><button onClick={()=>requestTicket('Malote Corporativo','Solicitação de malote corporativo','Informe unidade/setor de origem e destino, destinatário e contato, descrição e quantidade de volumes, data desejada e orientações especiais de entrega.')} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">Solicitar malote <Send className="h-4 w-4"/></button></div>
+          <div className="mt-4 text-[11px] text-slate-500">{getSlaLabel('Malote Corporativo')}</div>
         </div>
       )}
       <ServiceTicketsFilter
