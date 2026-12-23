@@ -30,7 +30,7 @@ interface Props {
 }
 
 export const OperationsAndFacilitiesModule: React.FC<Props> = ({ initialType }) => {
-  const { tickets, openNewTicketWithPrefill, setSelectedTicketId } = useApp();
+  const { tickets, openNewTicketWithPrefill, serviceSlaPolicies, setSelectedTicketId } = useApp();
 
   const activeModule = initialType;
   const serviceTabs = initialType === 'manutencao'
@@ -108,16 +108,13 @@ export const OperationsAndFacilitiesModule: React.FC<Props> = ({ initialType }) 
   );
   const selectedService = activeService === '__geral' ? current.defaultService : activeService;
   const serviceLabel = serviceTabs.find(tab => tab.id === activeService)?.label || selectedService;
+  const maintenanceSla = serviceSlaPolicies.find(policy => policy.serviceName === selectedService && policy.active);
+  const maintenanceSlaLabel = maintenanceSla ? `Prazo de atendimento: ${maintenanceSla.businessDays} ${maintenanceSla.businessDays === 1 ? 'dia útil' : 'dias úteis'}.` : 'Prazo de atendimento conforme cadastro do serviço.';
 
   return (
     <div className="space-y-6">
-      {/* Ação principal do serviço */}
-      <button onClick={() => openNewTicketWithPrefill({ category: current.category as any, serviceName: selectedService })} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700">
-        <Send className="h-4 w-4" /> Nova solicitação
-      </button>
-
-      {/* Header */}
-      <div className="flex flex-col gap-4">
+      {/* Cabeçalho e ação principal do serviço */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -127,7 +124,9 @@ export const OperationsAndFacilitiesModule: React.FC<Props> = ({ initialType }) 
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">{current.subtitle}</p>
         </div>
-
+        <button onClick={() => openNewTicketWithPrefill({ category: current.category as any, serviceName: selectedService })} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700">
+          <Send className="h-4 w-4" /> Nova solicitação
+        </button>
       </div>
 
       {/* Abas específicas do módulo */}
@@ -196,6 +195,29 @@ export const OperationsAndFacilitiesModule: React.FC<Props> = ({ initialType }) 
             <div className="text-xl font-bold font-mono text-amber-600 mt-1">3 Boletos</div>
             <span className="text-[11px] text-slate-400">Sem pendências atrasadas</span>
           </div>
+        </div>
+      )}
+
+      {activeModule === 'manutencao' && (
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <div className="flex items-start gap-3">
+            <Wrench className="mt-0.5 h-5 w-5 text-blue-600" />
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Solicitar manutenção predial</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-600">Utilize este serviço para comunicar falhas, solicitar reparos ou intervenções preventivas nas instalações, equipamentos e mobiliário da instituição.</p>
+            </div>
+          </div>
+          <div className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+            <p className="font-semibold text-slate-700">Informações necessárias</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              <li>Tipo de manutenção ou problema identificado</li>
+              <li>Local, sala ou ambiente onde será realizado o serviço</li>
+              <li>Descrição da falha e impacto no funcionamento</li>
+              <li>Fotos ou outros detalhes que ajudem a identificar a demanda</li>
+              <li>Disponibilidade de acesso e observações para execução</li>
+            </ul>
+          </div>
+          <div className="mt-4 text-[11px] text-slate-500">{maintenanceSlaLabel}</div>
         </div>
       )}
 
