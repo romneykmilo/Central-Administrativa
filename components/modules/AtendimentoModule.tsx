@@ -12,6 +12,10 @@ export const AtendimentoModule: React.FC = () => {
   const { tickets, openNewTicketWithPrefill, serviceSlaPolicies, setSelectedTicketId } = useApp();
   const [activeSub, setActiveSub] = useState<AttendanceService>('limpeza');
   const [openScheduleRequest, setOpenScheduleRequest] = useState<(() => void) | null>(null);
+  const [isServiceFormOpen, setIsServiceFormOpen] = useState(false);
+  const [requestDetails, setRequestDetails] = useState('');
+  const [location, setLocation] = useState('Sede Administrativa');
+  const [requestedDate, setRequestedDate] = useState('');
   const registerScheduleRequest = React.useCallback((handler: () => void) => setOpenScheduleRequest(() => handler), []);
 
 
@@ -21,6 +25,20 @@ export const AtendimentoModule: React.FC = () => {
   };
 
 
+
+  const requestTicket = () => {
+    const isPortaria = activeSub === 'portaria';
+    const serviceName = isPortaria ? 'Solicitações para Portaria' : 'Serviços Externos';
+    openNewTicketWithPrefill({
+      title: isPortaria ? 'Solicitação de apoio da portaria' : 'Solicitação de serviço externo',
+      description: `Local: ${location}\nData desejada: ${requestedDate || 'A definir'}\nDetalhes: ${requestDetails}`,
+      category: 'atendimento',
+      serviceName,
+      priority: 'media',
+      location,
+    });
+    setIsServiceFormOpen(false);
+  };
 
   const serviceTickets = tickets.filter(ticket => ticket.category === 'atendimento' && (
     activeSub === 'limpeza' ? ticket.serviceName === 'Limpeza & Higienização' :
@@ -53,7 +71,9 @@ export const AtendimentoModule: React.FC = () => {
             if (activeSub === 'limpeza' || activeSub === 'garcom') {
               openScheduleRequest?.();
             } else {
-              openNewTicketWithPrefill({ category: 'atendimento', serviceName: activeSub === 'portaria' ? 'Solicitações para Portaria' : 'Serviços Externos', priority: 'media' });
+              setRequestDetails('');
+              setRequestedDate('');
+              setIsServiceFormOpen(true);
             }
           }}
           className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
@@ -91,6 +111,40 @@ export const AtendimentoModule: React.FC = () => {
           </div>
           <ServiceTicketsFilter tickets={serviceTickets} onSelectTicket={setSelectedTicketId} title="Chamados de Garçom" />
           <SchedulingModule embeddedResourceType="garcom" hideAppointmentsFilter onRequestActionReady={handler => setOpenScheduleRequest(() => handler)} />
+        </div>
+      )}
+
+      {isServiceFormOpen && (activeSub === 'portaria' || activeSub === 'externos') && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                {activeSub === 'portaria' ? <ShieldCheck className="mt-0.5 h-5 w-5 text-blue-600" /> : <Package className="mt-0.5 h-5 w-5 text-blue-600" />}
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">{activeSub === 'portaria' ? 'Solicitações para Portaria' : 'Solicitar serviços externos'}</h2>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">{activeSub === 'portaria' ? 'Informe necessidades de apoio da portaria, controle de acesso, recebimento ou liberação de visitantes e prestadores.' : 'Informe demandas externas, como entregas, retiradas, protocolos, diligências e outras atividades fora das instalações.'}</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setIsServiceFormOpen(false)} className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100">Fechar</button>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="text-xs font-semibold text-slate-700">Local / unidade
+                <input value={location} onChange={e => setLocation(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal" />
+              </label>
+              <label className="text-xs font-semibold text-slate-700">Data desejada
+                <input type="date" value={requestedDate} onChange={e => setRequestedDate(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal" />
+              </label>
+            </div>
+            <label className="mt-3 block text-xs font-semibold text-slate-700">{activeSub === 'portaria' ? 'Detalhes da solicitação *' : 'Descrição da atividade e orientações *'}
+              <textarea required rows={4} value={requestDetails} onChange={e => setRequestDetails(e.target.value)} placeholder={activeSub === 'portaria' ? 'Informe pessoas envolvidas, empresa, finalidade, horários e orientações de acesso.' : 'Descreva a atividade, endereço, contatos, documentos ou materiais envolvidos e prazo necessário.'} className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal" />
+            </label>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-[11px] text-slate-500">{getSlaLabel(activeSub === 'portaria' ? 'Solicitações para Portaria' : 'Serviços Externos')}</span>
+              <button onClick={requestTicket} disabled={!requestDetails.trim()} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+                Enviar solicitação <Send className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
