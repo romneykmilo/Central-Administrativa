@@ -149,6 +149,37 @@ export const AtendimentoModule: React.FC = () => {
       )}
 
       {(activeSub === 'portaria' || activeSub === 'externos') && (
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <div className="flex items-start gap-3">
+            {activeSub === 'portaria' ? <ShieldCheck className="mt-0.5 h-5 w-5 text-blue-600" /> : <Package className="mt-0.5 h-5 w-5 text-blue-600" />}
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">{activeSub === 'portaria' ? 'Solicitações para Portaria' : 'Solicitação de Serviços Externos'}</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-600">{activeSub === 'portaria' ? 'Para demandas de apoio da portaria, controle de acesso, recebimento e liberação de visitantes, prestadores de serviço e materiais.' : 'Para atividades externas à instituição, como entregas, retiradas, protocolos, diligências e outros serviços que exijam deslocamento.'}</p>
+            </div>
+          </div>
+          <div className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+            <p className="font-semibold text-slate-700">Informações necessárias</p>
+            {activeSub === 'portaria' ? (
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                <li>Local ou unidade e data desejada</li>
+                <li>Nome das pessoas, empresa e contatos envolvidos</li>
+                <li>Finalidade da solicitação e horários previstos</li>
+                <li>Orientações de acesso, recebimento ou liberação</li>
+              </ul>
+            ) : (
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                <li>Descrição da atividade e endereço de destino</li>
+                <li>Data desejada e prazo necessário</li>
+                <li>Contatos e pessoas envolvidas</li>
+                <li>Documentos, materiais e orientações para execução</li>
+              </ul>
+            )}
+          </div>
+          <div className="mt-4 text-[11px] text-slate-500">{getSlaLabel(activeSub === 'portaria' ? 'Solicitações para Portaria' : 'Serviços Externos')}</div>
+        </div>
+      )}
+
+      {(activeSub === 'portaria' || activeSub === 'externos') && (
         <ServiceTicketsFilter
           tickets={serviceTickets}
           onSelectTicket={setSelectedTicketId}
