@@ -11,25 +11,14 @@ type AttendanceService = 'limpeza' | 'garcom' | 'portaria' | 'externos';
 export const AtendimentoModule: React.FC = () => {
   const { tickets, openNewTicketWithPrefill, serviceSlaPolicies, setSelectedTicketId } = useApp();
   const [activeSub, setActiveSub] = useState<AttendanceService>('limpeza');
-  const [requestDetails, setRequestDetails] = useState('');
-  const [location, setLocation] = useState('Sede Administrativa');
-  const [requestedDate, setRequestedDate] = useState('');
+
 
   const getSlaLabel = (serviceName: string) => {
     const policy = serviceSlaPolicies.find(item => item.serviceName === serviceName && item.active);
     return policy ? `Prazo de atendimento: ${policy.businessDays} ${policy.businessDays === 1 ? 'dia útil' : 'dias úteis'}.` : 'Prazo de atendimento não cadastrado no momento.';
   };
 
-  const requestTicket = (serviceName: string, title: string, guidance: string) => {
-    openNewTicketWithPrefill({
-      title,
-      description: guidance,
-      category: 'atendimento',
-      serviceName,
-      priority: 'media',
-      location,
-    });
-  };
+
 
   const serviceTickets = tickets.filter(ticket => ticket.category === 'atendimento' && (
     activeSub === 'limpeza' ? ticket.serviceName === 'Limpeza & Higienização' :
@@ -47,12 +36,8 @@ export const AtendimentoModule: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {(activeSub === 'portaria' || activeSub === 'externos') && (
-        <button onClick={() => openNewTicketWithPrefill({ category: 'atendimento', serviceName: activeSub === 'portaria' ? 'Solicitações para Portaria' : 'Serviços Externos', priority: 'media' })} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700">
-          <Send className="h-4 w-4" /> Nova solicitação
-        </button>
-      )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
         <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
           <Users className="h-5 w-5" />
@@ -62,6 +47,18 @@ export const AtendimentoModule: React.FC = () => {
           <p className="mt-1 text-xs sm:text-sm text-slate-500">Limpeza, copa, portaria e serviços externos. Selecione o atendimento para consultar as orientações e fazer sua solicitação.</p>
         </div>
         </div>
+        <button
+          onClick={() => {
+            if (activeSub === 'limpeza' || activeSub === 'garcom') {
+              window.dispatchEvent(new CustomEvent('attendance-open-schedule', { detail: activeSub }));
+            } else {
+              openNewTicketWithPrefill({ category: 'atendimento', serviceName: activeSub === 'portaria' ? 'Solicitações para Portaria' : 'Serviços Externos', priority: 'media' });
+            }
+          }}
+          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
+        >
+          <Send className="h-4 w-4" /> Nova solicitação
+        </button>
       </div>
       <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
         {tabs.map(tab => {
@@ -96,63 +93,6 @@ export const AtendimentoModule: React.FC = () => {
         </div>
       )}
 
-      {activeSub === 'portaria' && (
-        <div className="max-w-2xl rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex items-start gap-3">
-            <ShieldCheck className="mt-0.5 h-5 w-5 text-blue-600" />
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">Solicitações para Portaria</h2>
-              <p className="mt-1 text-xs leading-5 text-slate-600">Utilize este canal para comunicar necessidades de apoio da portaria, controle de acesso, recebimento ou liberação de visitantes e prestadores, orientações de entrada e outras demandas relacionadas ao atendimento na recepção.</p>
-            </div>
-          </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-semibold text-slate-700">Local / unidade
-              <input value={location} onChange={e => setLocation(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal" />
-            </label>
-            <label className="text-xs font-semibold text-slate-700">Data desejada
-              <input type="date" value={requestedDate} onChange={e => setRequestedDate(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal" />
-            </label>
-          </div>
-          <label className="mt-3 block text-xs font-semibold text-slate-700">Detalhes da solicitação *
-            <textarea required rows={4} value={requestDetails} onChange={e => setRequestDetails(e.target.value)} placeholder="Informe pessoas envolvidas, empresa, finalidade, horários e orientações de acesso." className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal" />
-          </label>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[11px] text-slate-500">{getSlaLabel('Solicitações para Portaria')}</span>
-            <button onClick={() => requestTicket('Solicitações para Portaria', 'Solicitação de apoio da portaria', `Local: ${location}\nData desejada: ${requestedDate || 'A definir'}\nDetalhes: ${requestDetails}`)} disabled={!requestDetails.trim()} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
-              Enviar solicitação <Send className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {activeSub === 'externos' && (
-        <div className="max-w-2xl rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex items-start gap-3">
-            <Package className="mt-0.5 h-5 w-5 text-blue-600" />
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">Solicitar serviços externos</h2>
-              <p className="mt-1 text-xs leading-5 text-slate-600">Use esta opção para demandas administrativas que dependam de atendimento fora das instalações, como entregas, retiradas, protocolos, diligências e outras atividades externas.</p>
-            </div>
-          </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-semibold text-slate-700">Local / unidade de referência
-              <input value={location} onChange={e => setLocation(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal" />
-            </label>
-            <label className="text-xs font-semibold text-slate-700">Data desejada
-              <input type="date" value={requestedDate} onChange={e => setRequestedDate(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal" />
-            </label>
-          </div>
-          <label className="mt-3 block text-xs font-semibold text-slate-700">Descrição da atividade e orientações *
-            <textarea required rows={4} value={requestDetails} onChange={e => setRequestDetails(e.target.value)} placeholder="Descreva a atividade, endereço, contatos, documentos ou materiais envolvidos e prazo necessário." className="mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal" />
-          </label>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[11px] text-slate-500">{getSlaLabel('Serviços Externos')}</span>
-            <button onClick={() => requestTicket('Serviços Externos', 'Solicitação de serviço externo', `Local de referência: ${location}\nData desejada: ${requestedDate || 'A definir'}\nDescrição: ${requestDetails}`)} disabled={!requestDetails.trim()} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
-              Enviar solicitação <Send className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
       {(activeSub === 'portaria' || activeSub === 'externos') && (
         <ServiceTicketsFilter
           tickets={serviceTickets}
