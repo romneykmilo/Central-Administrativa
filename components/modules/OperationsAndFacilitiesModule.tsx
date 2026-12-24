@@ -46,6 +46,7 @@ export const OperationsAndFacilitiesModule: React.FC<Props> = ({ initialType }) 
         ]
       : initialType === 'telefonia'
         ? [
+            { id: '__administracao', label: 'Administração', icon: Building },
             { id: '__geral', label: 'Telefonia', icon: PhoneCall },
             { id: 'Solicitação de Linha Nova', label: 'Solicitação de Linha Nova', icon: Smartphone },
             { id: 'Substituição de Aparelho Smartphone', label: 'Substituição de Aparelho Smartphone', icon: Smartphone },
@@ -55,7 +56,7 @@ export const OperationsAndFacilitiesModule: React.FC<Props> = ({ initialType }) 
           ]
         : [];
   const [activeService, setActiveService] = useState(
-    serviceTabs[0]?.id || (initialType === 'manutencao' ? 'Climatização e Ar-Condicionado' : '')
+    (initialType === 'telefonia' ? '__administracao' : serviceTabs[0]?.id) || (initialType === 'manutencao' ? 'Climatização e Ar-Condicionado' : '')
   );
 
   const moduleMeta: Record<
@@ -104,9 +105,11 @@ export const OperationsAndFacilitiesModule: React.FC<Props> = ({ initialType }) 
 
   const relevantTickets = tickets.filter((t) =>
     t.category === activeModule &&
-    (activeModule === 'manutencao' || activeService === '__geral' || t.serviceName === activeService)
+    (activeModule === 'manutencao' || activeService === '__geral' || activeService === '__administracao' || t.serviceName === activeService)
   );
-  const selectedService = activeService === '__geral' ? current.defaultService : activeService;
+  const selectedService = activeService === '__geral' || activeService === '__administracao'
+    ? 'Solicitação de Linha Nova'
+    : activeService;
   const serviceLabel = serviceTabs.find(tab => tab.id === activeService)?.label || selectedService;
   const maintenanceSla = serviceSlaPolicies.find(policy => policy.serviceName === selectedService && policy.active);
   const maintenanceSlaLabel = maintenanceSla ? `Prazo de atendimento: ${maintenanceSla.businessDays} ${maintenanceSla.businessDays === 1 ? 'dia útil' : 'dias úteis'}.` : 'Prazo de atendimento conforme cadastro do serviço.';
@@ -144,6 +147,35 @@ export const OperationsAndFacilitiesModule: React.FC<Props> = ({ initialType }) 
   };
   const travelSla = serviceSlaPolicies.find(policy => policy.serviceName === selectedService && policy.active);
   const travelSlaLabel = travelSla ? `Prazo de atendimento: ${travelSla.businessDays} ${travelSla.businessDays === 1 ? 'dia útil' : 'dias úteis'}.` : 'Prazo de atendimento conforme cadastro do serviço.';
+  const telephoneGuidance: Record<string, { title: string; description: string; information: string[] }> = {
+    'Solicitação de Linha Nova': {
+      title: 'Solicitar nova linha corporativa',
+      description: 'Utilize este serviço para solicitar a disponibilização de uma nova linha telefônica para uso profissional, sujeita à análise e aprovação institucional.',
+      information: ['Nome do colaborador que utilizará a linha e área de lotação', 'Justificativa e finalidade do uso corporativo', 'Centro de custo e responsável pela aprovação', 'Necessidade de aparelho ou apenas da linha/chip', 'Localidade de utilização e observações relevantes'],
+    },
+    'Substituição de Aparelho Smartphone': {
+      title: 'Solicitar substituição de aparelho',
+      description: 'Utilize este serviço para solicitar a substituição de smartphone corporativo em caso de defeito, obsolescência, dano ou necessidade operacional justificada.',
+      information: ['Nome do usuário e número da linha vinculada', 'Modelo e identificação do aparelho atual, quando disponíveis', 'Motivo da substituição e descrição do problema', 'Condição do aparelho e disponibilidade para avaliação/devolução', 'Centro de custo e informações complementares'],
+    },
+    'Roaming Internacional': {
+      title: 'Solicitar roaming internacional',
+      description: 'Utilize este serviço para solicitar habilitação de roaming internacional durante viagem institucional ao exterior.',
+      information: ['Nome do usuário e número da linha corporativa', 'Países de destino e período da viagem', 'Datas de início e término da necessidade de uso', 'Justificativa e finalidade institucional da viagem', 'Centro de custo e telefone para contato durante a viagem'],
+    },
+    'Chip Corporativo': {
+      title: 'Solicitar chip corporativo',
+      description: 'Utilize este serviço para solicitar chip corporativo novo, reposição ou segunda via, conforme a necessidade de utilização da linha institucional.',
+      information: ['Nome do usuário e área de lotação', 'Número da linha, quando se tratar de reposição ou segunda via', 'Tipo de solicitação e justificativa', 'Indicação de entrega ou retirada do chip', 'Centro de custo e observações relevantes'],
+    },
+    'Ramal / PABX': {
+      title: 'Solicitar serviço de ramal / PABX',
+      description: 'Utilize este serviço para solicitar criação, alteração, transferência ou reparo de ramal telefônico e recursos associados ao PABX.',
+      information: ['Nome do colaborador, setor e localização', 'Número do ramal, quando já existente', 'Tipo de solicitação: criação, alteração, transferência ou reparo', 'Descrição da necessidade ou falha identificada', 'Data desejada para atendimento e informações complementares'],
+    },
+  };
+  const telephoneSla = serviceSlaPolicies.find(policy => policy.serviceName === selectedService && policy.active);
+  const telephoneSlaLabel = telephoneSla ? `Prazo de atendimento: ${telephoneSla.businessDays} ${telephoneSla.businessDays === 1 ? 'dia útil' : 'dias úteis'}.` : 'Prazo de atendimento conforme cadastro do serviço.';
 
   return (
     <div className="space-y-6">
@@ -158,9 +190,11 @@ export const OperationsAndFacilitiesModule: React.FC<Props> = ({ initialType }) 
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">{current.subtitle}</p>
         </div>
-        <button onClick={() => openNewTicketWithPrefill({ category: current.category as any, serviceName: selectedService })} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700">
-          <Send className="h-4 w-4" /> Nova solicitação
-        </button>
+        {!(activeModule === 'telefonia' && activeService === '__administracao') && (
+          <button onClick={() => openNewTicketWithPrefill({ category: current.category as any, serviceName: selectedService })} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700">
+            <Send className="h-4 w-4" /> Nova solicitação
+          </button>
+        )}
       </div>
 
       {/* Abas específicas do módulo */}
@@ -191,25 +225,28 @@ export const OperationsAndFacilitiesModule: React.FC<Props> = ({ initialType }) 
         </div>
       )}
 
-      {/* Custom Cards for Specific Modules */}
-      {activeModule === 'telefonia' && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-2xs">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase">Linhas Corporativas</span>
-            <div className="text-xl font-bold font-mono text-slate-900 mt-1">142 Ativas</div>
-            <span className="text-[11px] text-slate-400">Plano corporativo Vivo Ilimitado</span>
+      {/* Quadros de gestão da telefonia: exibidos somente na aba Administração */}
+      {activeModule === 'telefonia' && activeService === '__administracao' && (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-2xs">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase">Linhas Corporativas Ativas</span>
+              <div className="text-xl font-bold font-mono text-slate-900 mt-1">142</div>
+              <span className="text-[11px] text-slate-400">Linhas habilitadas para uso institucional</span>
+            </div>
+            <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-2xs">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase">Aparelhos em Campo</span>
+              <div className="text-xl font-bold font-mono text-blue-600 mt-1">128</div>
+              <span className="text-[11px] text-slate-400">Smartphones em utilização</span>
+            </div>
+            <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-2xs">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase">Chips em Estoque</span>
+              <div className="text-xl font-bold font-mono text-emerald-600 mt-1">18</div>
+              <span className="text-[11px] text-slate-400">Disponíveis para ativação</span>
+            </div>
           </div>
-          <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-2xs">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase">Aparelhos em Campo</span>
-            <div className="text-xl font-bold font-mono text-blue-600 mt-1">128 Celulares</div>
-            <span className="text-[11px] text-slate-400">Samsung Galaxy A55 e S23</span>
-          </div>
-          <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-2xs">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase">Chips em Estoque TI</span>
-            <div className="text-xl font-bold font-mono text-emerald-600 mt-1">18 Disponíveis</div>
-            <span className="text-[11px] text-slate-400">Prontos para ativação de novos colaboradores</span>
-          </div>
-        </div>
+          <ServiceTicketsFilter tickets={tickets.filter(ticket => ticket.category === 'telefonia')} onSelectTicket={setSelectedTicketId} title="Solicitações de Telefonia e Celular" />
+        </>
       )}
 
       {activeModule === 'pagamentos' && (
@@ -271,6 +308,25 @@ export const OperationsAndFacilitiesModule: React.FC<Props> = ({ initialType }) 
             </ul>
           </div>
           <div className="mt-4 text-[11px] text-slate-500">{travelSlaLabel}</div>
+        </div>
+      )}
+
+      {activeModule === 'telefonia' && activeService !== '__administracao' && activeService !== '__geral' && telephoneGuidance[selectedService] && (
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <div className="flex items-start gap-3">
+            <PhoneCall className="mt-0.5 h-5 w-5 text-blue-600" />
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">{telephoneGuidance[selectedService].title}</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-600">{telephoneGuidance[selectedService].description}</p>
+            </div>
+          </div>
+          <div className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+            <p className="font-semibold text-slate-700">Informações necessárias</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              {telephoneGuidance[selectedService].information.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </div>
+          <div className="mt-4 text-[11px] text-slate-500">{telephoneSlaLabel}</div>
         </div>
       )}
 
