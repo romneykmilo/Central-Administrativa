@@ -110,6 +110,40 @@ export const OperationsAndFacilitiesModule: React.FC<Props> = ({ initialType }) 
   const serviceLabel = serviceTabs.find(tab => tab.id === activeService)?.label || selectedService;
   const maintenanceSla = serviceSlaPolicies.find(policy => policy.serviceName === selectedService && policy.active);
   const maintenanceSlaLabel = maintenanceSla ? `Prazo de atendimento: ${maintenanceSla.businessDays} ${maintenanceSla.businessDays === 1 ? 'dia útil' : 'dias úteis'}.` : 'Prazo de atendimento conforme cadastro do serviço.';
+  const travelGuidance: Record<string, { title: string; description: string; information: string[] }> = {
+    'Passagens Aéreas': {
+      title: 'Solicitar passagem aérea',
+      description: 'Utilize este serviço para solicitar a emissão de passagens aéreas a trabalho, conforme autorização e política de viagens da instituição.',
+      information: ['Nome completo do passageiro conforme documento de identificação', 'Trecho de ida e volta, com origem e destino', 'Datas e horários desejados, incluindo alternativas quando houver', 'Motivo da viagem, compromisso e centro de custo', 'Preferências ou restrições relevantes e observações'],
+    },
+    'Reserva de Hotel / Hospedagem': {
+      title: 'Solicitar hospedagem',
+      description: 'Utilize este serviço para solicitar reserva de hospedagem vinculada a uma viagem a trabalho, observando as orientações e os critérios institucionais.',
+      information: ['Nome completo do hóspede e quantidade de pessoas', 'Cidade e região desejada para hospedagem', 'Data de entrada e data de saída', 'Quantidade e configuração dos quartos, quando aplicável', 'Motivo da viagem, compromisso, centro de custo e necessidades específicas'],
+    },
+    'Locação de Veículo para Viagem': {
+      title: 'Solicitar locação de veículo para viagem',
+      description: 'Utilize este serviço para solicitar veículo destinado ao deslocamento durante viagem a trabalho.',
+      information: ['Nome do responsável pela utilização e dos condutores, se houver', 'Local de retirada e devolução do veículo', 'Datas e horários de retirada e devolução', 'Destino e finalidade do deslocamento', 'Categoria ou necessidade específica do veículo e centro de custo'],
+    },
+    'Seguro Viagem': {
+      title: 'Solicitar seguro viagem',
+      description: 'Utilize este serviço para solicitar cobertura de seguro para deslocamentos institucionais, nacionais ou internacionais.',
+      information: ['Nome completo dos viajantes e dados necessários à contratação', 'Destino e abrangência da viagem', 'Datas de início e término da viagem', 'Finalidade da viagem e centro de custo', 'Necessidades especiais de cobertura ou observações relevantes'],
+    },
+    'Adiantamento de Diárias': {
+      title: 'Solicitar adiantamento de viagem',
+      description: 'Utilize este serviço para solicitar recursos destinados às despesas elegíveis de viagem, conforme as regras e aprovações institucionais.',
+      information: ['Nome do colaborador e dados funcionais necessários', 'Período da viagem, com datas de saída e retorno', 'Destino e finalidade/compromisso institucional', 'Quantidade de diárias e memória de cálculo, se disponível', 'Centro de custo e demais informações exigidas pelo procedimento interno'],
+    },
+    'Passagens Rodoviárias': {
+      title: 'Solicitar passagem rodoviária',
+      description: 'Utilize este serviço para solicitar emissão de passagens rodoviárias para deslocamentos a trabalho.',
+      information: ['Nome completo do passageiro conforme documento de identificação', 'Cidade de origem e destino', 'Datas e horários desejados para ida e retorno', 'Motivo da viagem, compromisso e centro de custo', 'Preferências de horário, necessidades de acessibilidade e observações'],
+    },
+  };
+  const travelSla = serviceSlaPolicies.find(policy => policy.serviceName === selectedService && policy.active);
+  const travelSlaLabel = travelSla ? `Prazo de atendimento: ${travelSla.businessDays} ${travelSla.businessDays === 1 ? 'dia útil' : 'dias úteis'}.` : 'Prazo de atendimento conforme cadastro do serviço.';
 
   return (
     <div className="space-y-6">
@@ -218,6 +252,25 @@ export const OperationsAndFacilitiesModule: React.FC<Props> = ({ initialType }) 
             </ul>
           </div>
           <div className="mt-4 text-[11px] text-slate-500">{maintenanceSlaLabel}</div>
+        </div>
+      )}
+
+      {activeModule === 'viagens' && travelGuidance[selectedService] && (
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <div className="flex items-start gap-3">
+            <Plane className="mt-0.5 h-5 w-5 text-blue-600" />
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">{travelGuidance[selectedService].title}</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-600">{travelGuidance[selectedService].description}</p>
+            </div>
+          </div>
+          <div className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+            <p className="font-semibold text-slate-700">Informações necessárias</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              {travelGuidance[selectedService].information.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </div>
+          <div className="mt-4 text-[11px] text-slate-500">{travelSlaLabel}</div>
         </div>
       )}
 
