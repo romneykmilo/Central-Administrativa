@@ -88,9 +88,16 @@ export const SchedulingModule: React.FC<{ embeddedDriverOnly?: boolean; embedded
     setIsModalOpen(true);
   };
 
+  const openModalRef = React.useRef<() => void>(() => {});
   React.useEffect(() => {
-    if (onRequestActionReady) onRequestActionReady(() => openModal(embeddedResourceType || activeTab));
-  }, [onRequestActionReady, embeddedResourceType, activeTab]);
+    openModalRef.current = () => openModal(embeddedResourceType || activeTab);
+  });
+
+  React.useEffect(() => {
+    if (onRequestActionReady) {
+      onRequestActionReady(() => openModalRef.current());
+    }
+  }, [onRequestActionReady]);
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();

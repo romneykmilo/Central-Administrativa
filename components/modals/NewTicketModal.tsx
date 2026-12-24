@@ -51,27 +51,20 @@ const NewTicketFormContent: React.FC<FormContentProps> = ({ initialPrefill, onCl
   };
 
   const configuredCorreiosServices = serviceWorkflowPolicies.filter(workflow => workflow.category === 'Correios' && workflow.serviceName !== 'Motoboy' && serviceSlaPolicies.some(policy => policy.serviceName === workflow.serviceName && policy.active)).map(workflow => workflow.serviceName);
-  const categoryServices = category === 'logistica' ? [...(servicesByCategory.logistica || []).filter(name => !['Correios', 'Correios & Motoboy'].includes(name)), ...configuredCorreiosServices, 'Motoboy'] : (servicesByCategory[category] || []);
+  const categoryServices = Array.from(new Set(category === 'logistica' ? [...(servicesByCategory.logistica || []).filter(name => !['Correios', 'Correios & Motoboy', 'Motoboy'].includes(name)), ...configuredCorreiosServices, 'Motoboy'] : (servicesByCategory[category] || [])));
   const activeServices = categoryServices.filter((name) => serviceSlaPolicies.some((policy) => policy.serviceName === name && policy.active));
-  const slaDays = serviceSlaPolicies.find((policy) => policy.serviceName === serviceName && policy.active)?.businessDays;
-
-  React.useEffect(() => {
-    if (activeServices.length === 0) {
-      if (serviceName) setServiceName('');
-    } else if (!activeServices.includes(serviceName)) {
-      setServiceName(activeServices[0]);
-    }
-  }, [category, serviceSlaPolicies, serviceName]);
+  const effectiveServiceName = activeServices.includes(serviceName) ? serviceName : (activeServices[0] || '');
+  const slaDays = serviceSlaPolicies.find((policy) => policy.serviceName === effectiveServiceName && policy.active)?.businessDays;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || !effectiveServiceName) return;
 
     createTicket({
       title,
       description,
       category,
-      serviceName,
+      serviceName: effectiveServiceName,
       priority,
       location,
       costEstimate: costEstimate ? parseFloat(costEstimate) : undefined,
@@ -120,7 +113,7 @@ const NewTicketFormContent: React.FC<FormContentProps> = ({ initialPrefill, onCl
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Tipo de Serviço *</label>
             <select
-              value={serviceName}
+              value={effectiveServiceName}
               onChange={(e) => setServiceName(e.target.value)}
               className="w-full text-xs font-medium bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             >
@@ -252,7 +245,7 @@ const NewTicketFormContent: React.FC<FormContentProps> = ({ initialPrefill, onCl
           </button>
           <button
             type="submit"
-            disabled={!serviceName || activeServices.length === 0}
+            disabled={!effectiveServiceName || activeServices.length === 0}
             className="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-xs disabled:cursor-not-allowed disabled:bg-slate-300"
           >
             Registrar Chamado

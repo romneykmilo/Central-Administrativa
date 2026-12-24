@@ -110,7 +110,7 @@ export const AtendimentoModule: React.FC = () => {
             Solicite o atendimento de garçom para reuniões e eventos. Informe sala, data, horário e modalidade do serviço (montado ou volante). O pedido ficará pendente até aprovação e o sistema verificará a disponibilidade. {getSlaLabel('Copa & Garçom')}
           </div>
           <ServiceTicketsFilter tickets={serviceTickets} onSelectTicket={setSelectedTicketId} title="Chamados de Garçom" />
-          <SchedulingModule embeddedResourceType="garcom" hideAppointmentsFilter onRequestActionReady={handler => setOpenScheduleRequest(() => handler)} />
+          <SchedulingModule embeddedResourceType="garcom" hideAppointmentsFilter onRequestActionReady={registerScheduleRequest} />
         </div>
       )}
 

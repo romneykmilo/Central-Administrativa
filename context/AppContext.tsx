@@ -476,7 +476,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (target && (target.workflowType || 1) !== 1) { showToast('Este chamado deve seguir as etapas de aprovação definidas para seu serviço.'); return; }
     const operationalStatus: TicketOperationalStatus =
       status === 'em_andamento' ? 'em_atendimento' :
-      status === 'aguardando_info' ? 'aguardando_informacoes' : status;
+      status === 'aguardando_info' ? 'aguardando_informacoes' :
+      status === 'aguardando_aprovacao' ? 'aguardando_aprovacao_gestor' : status;
     updateTicketOperationalStatus(ticketId, operationalStatus, note);
   };
 
