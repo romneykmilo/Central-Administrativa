@@ -47,7 +47,6 @@ export const OperationsAndFacilitiesModule: React.FC<Props> = ({ initialType }) 
       : initialType === 'telefonia'
         ? [
             { id: '__administracao', label: 'Administração', icon: Building },
-            { id: '__geral', label: 'Telefonia', icon: PhoneCall },
             { id: 'Solicitação de Linha Nova', label: 'Solicitação de Linha Nova', icon: Smartphone },
             { id: 'Substituição de Aparelho Smartphone', label: 'Substituição de Aparelho Smartphone', icon: Smartphone },
             { id: 'Roaming Internacional', label: 'Roaming Internacional', icon: Globe },
@@ -330,7 +329,9 @@ export const OperationsAndFacilitiesModule: React.FC<Props> = ({ initialType }) 
         </div>
       )}
 
-      <ServiceTicketsFilter tickets={relevantTickets} onSelectTicket={setSelectedTicketId} title={`Chamados de ${serviceLabel}`} />
+      {!(activeModule === 'telefonia' && activeService === '__administracao') && (
+        <ServiceTicketsFilter tickets={relevantTickets} onSelectTicket={setSelectedTicketId} title={`Chamados de ${serviceLabel}`} />
+      )}
     </div>
   );
 };
